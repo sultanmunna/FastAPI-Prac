@@ -1,6 +1,7 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
+from typing import Annotated
 
 from .. import models
 from ..database import DbDep
@@ -49,11 +50,32 @@ async def create_user(user: UserCreate, db: DbDep):
             status_code=status.HTTP_400_BAD_REQUEST, detail="Exmail Already Registered"
         )
 
-    new_user = models.User(username=user.username, email=user.email)
+    new_user = models.User(
+        username=user.username,
+        email=user.email.lower(),
+        password_hash=hash_password(user.password),
+    )
     db.add(new_user)
     await db.commit()
     await db.refresh(new_user)
     return new_user
+
+
+@router.post("/token", response_model=Token)
+async def login_for_access_token(
+    form_data: Annotated[OAuth2PasswordRequestForm, Depends()], db: DbDep
+):
+    # Look up user by email (Case insensitive)
+    # Oauth2PasswordRequestForm user username feild, but we treat it as email
+    result = await db.execute(
+        select(
+            models.User.where(
+                func.lower(models.User.email) == form_data.username.lower()
+            )
+        )
+    )
+
+    user = result.scalars.first()
 
 
 @router.get("/{user_id}", response_model=UserPrivate)
