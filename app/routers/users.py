@@ -25,9 +25,11 @@ from ..schemas import (
     UserUpdate,
 )
 
+# User router
 router = APIRouter()
 
 
+# Create a new user
 @router.post("", response_model=UserPrivate, status_code=status.HTTP_201_CREATED)
 async def create_user(user: UserCreate, db: DbDep):
     result = await db.execute(
@@ -61,6 +63,7 @@ async def create_user(user: UserCreate, db: DbDep):
     return new_user
 
 
+# Login user and return access token
 @router.post("/token", response_model=Token)
 async def login_for_access_token(
     form_data: Annotated[OAuth2PasswordRequestForm, Depends()], db: DbDep
@@ -78,6 +81,7 @@ async def login_for_access_token(
     user = result.scalars.first()
 
 
+# Check if user exists and password is correct
 @router.get("/{user_id}", response_model=UserPrivate)
 async def get_user(user_id: int, db: DbDep):
     result = await db.execute(select(models.User).where(models.User.id == user_id))
@@ -88,6 +92,7 @@ async def get_user(user_id: int, db: DbDep):
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User Not Found")
 
 
+# Get all posts by a user
 @router.get("/{user_id}/posts", response_model=list[PostResponse])
 async def get_user_posts(user_id: int, db: DbDep):
     result = await db.execute(select(models.User).where(models.User.id == user_id))
@@ -106,6 +111,7 @@ async def get_user_posts(user_id: int, db: DbDep):
     return posts
 
 
+# Update user information
 @router.patch("/{user_id}", response_model=UserPrivate)
 async def update_user(user_id: int, user_update: UserUpdate, db: DbDep):
     result = await db.execute(select(models.User).where(models.User.id == user_id))
