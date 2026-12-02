@@ -80,6 +80,13 @@ async def login_for_access_token(
 
     user = result.scalars.first()
 
+    if not user or not verify_password(form_data.password, user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect email or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
 
 # Check if user exists and password is correct
 @router.get("/{user_id}", response_model=UserPrivate)
