@@ -4,15 +4,18 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_serializer
 from .utils import friendly_date
 
 
+# Schemas for Users and Posts
 class UserBase(BaseModel):
     username: str = Field(min_length=2, max_length=50)
     email: EmailStr = Field(max_length=50)
 
 
+# Schemas for creating and updating users
 class UserCreate(UserBase):
     password: str = Field(min_length=8)
 
 
+# Schemas for public and private user data
 class UserPublic(BaseModel):
     # Lets Pydantic build this schema directly from a database model's attributes.
     model_config = ConfigDict(from_attributes=True)
@@ -61,6 +64,7 @@ class PostResponse(PostBase):
     date_posted: datetime
     author: UserPublic
 
+    # Serialize the date_posted field using the friendly_date function
     @field_serializer("date_posted")
     def serialize_date_posted(self, value: datetime) -> str:
         return friendly_date(value)
