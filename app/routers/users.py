@@ -162,6 +162,7 @@ async def update_user(user_id: int, user_update: UserUpdate, db: DbDep):
     return user
 
 
+# Delete a user
 @router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_user(user_id: int, db: DbDep):
     result = await db.execute(select(models.User).where(models.User.id == user_id))
