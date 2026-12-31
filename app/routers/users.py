@@ -174,3 +174,27 @@ async def delete_user(user_id: int, db: DbDep):
 
     await db.delete(user)
     await db.commit()
+
+
+@router.get("/me", response_model=UserPrivate)
+async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)], db: DbDep):
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not validate credentials",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    try:
+        payload = verify_access_token(token)
+        user_id: int = payload.get("user_id")
+        if user_id is None:
+            raise credentials_exception
+    except Exception:
+        raise credentials_exception
+
+    result = await db.execute(select(models.User).where(models.User.id == user_id))
+    user = result.scalars().first()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="User Not Found"
+        )
+    return user
